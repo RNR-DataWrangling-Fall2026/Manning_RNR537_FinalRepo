@@ -1,0 +1,94 @@
+---
+title: "Final Project"
+author: "Spencer Manning"
+format: gfm
+editor: visual
+---
+
+# Final Project
+
+### Spencer Manning
+
+### RNR 537
+
+Packages Used
+
+```{r}
+## install.packages("tidyverse")
+library(tidyverse)
+```
+
+2024 New York City Marathon Runner Results
+
+```{r}
+marathon <- read_csv("../Data/NYC Marathon Results, 2024 - Marathon Runner Results.csv")
+
+```
+
+Clean Up Data Set
+
+```{r}
+# Rename all columns to same convention
+marathon <- marathon |> 
+  rename(runner_id = runnerId,
+         name = firstName,
+         bib_number = bib,
+         country_code = countryCode,
+         state_province = stateProvince,
+         place_overall = overallPlace,
+         time = overallTime,
+         gender_place = genderPlace,
+         time_age_grade = ageGradeTime,
+         place_age_grade = ageGradePlace,
+         percent_age_grade = ageGradePercent,
+         races_count = racesCount) |> # change - into NA
+  mutate(state_province = na_if(state_province, "-"))
+```
+
+Create a new data frame with country codes and full names.
+
+This is going to be done to standardize the format of the state_province column.
+
+```{r}
+states <- data.frame(state_name = c("Alabama", "Alaska", "Arizona", "Arkansas",
+                                       "California", "Colorado", "Connecticut", "Delaware",
+                                       "Florida", "Georgia", "Hawaii", "Idaho", "Illinois",
+                                       "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana",
+                                       "Maine", "Maryland", "Massachussetts", "Michigan",
+                                       "Minnesota", "Mississippi", "Missouri", "Montana",
+                                       "Nebraska", "Nevada", "New Hampshire", "New Jersey", 
+                                       "New Mexico", "New York", "North Carolina",
+                                       "North Dakota", "Ohio", "Oklahoma", "Oregon",
+                                       "Pennsylvania", "Rhode Island", "South Carolina",
+                                       "South Dakota", "Tennessee", "Texas", "Utah",
+                                       "Vermont", "Virginia", "Washington", "West Virginia",
+                                       "Wisconsin", "Wyoming"),
+                        state_code = c("AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL",
+                                       "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA",
+                                       "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE",
+                                       "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK",
+                                       "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT",
+                                       "VA", "WA", "WV", "WI", "WY"))
+```
+
+```{r}
+head(marathon$state_province)
+
+# Join the new dataframe with the marathon data frame
+
+marathon <- marathon |> 
+  left_join(states, join_by(state_province == state_code)) |> 
+  relocate(state_name, .after = state_province)
+```
+
+Write a for loop with an if else statement to replace two letter codes with their full names
+
+```{r}
+unique(marathon$state_province)
+
+for (i in 1:length(state_province)) {
+  if (state_province == ^[A-Z]{2}$) {
+    
+  }
+}
+```
