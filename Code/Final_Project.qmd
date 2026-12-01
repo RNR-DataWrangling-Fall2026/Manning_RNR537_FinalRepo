@@ -49,6 +49,8 @@ Create a new data frame with country codes and full names.
 
 This is going to be done to standardize the format of the state_province column.
 
+I will also do the same for Canadian provinces
+
 ```{r}
 states <- data.frame(state_name = c("Alabama", "Alaska", "Arizona", "Arkansas",
                                        "California", "Colorado", "Connecticut", "Delaware",
@@ -81,14 +83,38 @@ marathon <- marathon |>
   relocate(state_name, .after = state_province)
 ```
 
+```{r}
+provinces <- data.frame(province_name = c("Alberta", "British Colombia",
+                                          "Manitoba", "New Brunswick",
+                                          "Newfoundland and Labrador",
+                                          "Nova Scotia", "Ontario",
+                                          "Prince Edward Island", "Quebec",
+                                          "Saskatchewan"),
+                        province_code = c("AB", "BC", "MB", "NB", "NL", "NS",
+                                          "ON", "PE", "QC", "SK"))
+provinces
+
+# join to marathon data frame
+marathon <- marathon |> 
+  left_join(provinces, join_by(state_province == province_code)) |>
+  relocate(province_name, .after = state_name)
+```
+
 Write a for loop with an if else statement to replace two letter codes with their full names
 
 ```{r}
 unique(marathon$state_province)
+marathon |> 
+  filter(country_code == "CAN")
 
-for (i in 1:length(state_province)) {
-  if (state_province == ^[A-Z]{2}$) {
-    
+for (i in 1:nrow(marathon)) {
+  if (!is.na(marathon$state_name[i])) {
+    marathon$state_province[i] <- marathon$state_name[i]
+  }
+  else if (!is.na(marathon$province_name[i])) {
+    marathon$state_province[i] <- marathon$province_name[i]
   }
 }
+
+# Then delete province and state name columns to reduce redundancy
 ```
