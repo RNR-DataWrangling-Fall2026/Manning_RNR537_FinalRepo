@@ -15,7 +15,10 @@ Packages Used
 
 ```{r}
 ## install.packages("tidyverse")
+## install.packages("hms")
 library(tidyverse)
+library(lubridate)
+library(hms)
 ```
 
 2024 New York City Marathon Runner Results
@@ -116,5 +119,185 @@ for (i in 1:nrow(marathon)) {
   }
 }
 
+# Ensure that all city and state/province names are the correct casing
+marathon |> 
+  mutate(city = str_to_title(city)) |> 
+  mutate(province_name = str_to_title(province_name))
+  
 # Then delete province and state name columns to reduce redundancy
+marathon <- marathon |> 
+  select(-state_name, -province_name)
+```
+
+The next step is to convert all of the timing columns to seconds, so that they are easy to do analysis and plotting with.
+
+```{r}
+marathon <- marathon |> 
+  mutate(time_seconds = as.numeric(time),
+         .after = time) |> 
+  mutate(pace_seconds = as.numeric(pace),
+         .after = pace) |> 
+  mutate(time_age_grade_sec = as.numeric(time_age_grade),
+         .after = time_age_grade)
+```
+
+Now we are going to do another join, this time with the country codes. I am doing this to make it easier to read the graphs, and understand where everybody is from.
+
+```{r}
+# Get a list of all of the country codes present and look up each country code on google. Make another dataframe to house them in, and then perform a left join. 
+country_codes <- unique(marathon$country_code)
+country_codes
+marathon |> 
+  filter(country_code == "Sai")
+length(country_codes)
+# Remove the NA in country_codes
+country_codes <- country_codes[!is.na(country_codes)]
+
+country_names <- data.frame(country_name = c("Netherlands", "Kenya", "Ethiopia", "United States", "Belgium", "United Kingdom", "Japan", "Russia", "Sweden", "Colombia", "Germany", "France", "Mexico", "Italy", "Switzerland", "Lithuania", "Ireland", "Estonia", "Canada", "Chile", "Denmark", "Poland", "Slovenia", "Singapore", "Spain", "Brazil", "Israel", "Norway", "China", "Andorra", "Portugal", "Costa Rica", "Bahrain", "South Africa", "Austria", "Bermuda", "New Zealand", "Australia", "Ukraine", "Argentina", "Czechia", "Iceland", "Peru", "Antigua and Barbuda", "Hong Kong", "Luxembourg", "China", "Ecuador", "Finland", "Venezuela", "Moldova", "Panama", "El Salvador", "Kazakhstan", "Croatia", "Greece", "Guatemala", "Latvia", "Falkland Islands", "South Korea", "Romania", "Morocco", "India", "Slovakia", "Belarus", "Dominican Republic", "Monaco", "Honduras", "United Arab Emirates", "Hungary", "Uganda", "Thailand", "Nicaragua", "Uruguay", "Tunisia", "Malaysia", "Algeria", "Serbia", "Indonesia", "Bhutan", "Cyprus", "Cayman Islands", "Saudia Arabia", "Sai", "Egypt", "Barbados", "Trinidad and Tobago", "Qatar", "Macau", "Tajikistan", "Pakistan", "Malta", "Georgia", "Vietnam", "Paraguay", "Bulgaria", "Zimbabwe", "Dominica", "Kosovo", "Cambodia", "Bolivia", "Kuwait", "Liechtenstein", "Fiji", "San Marino", "Bosnia and Herzegovina", "Mongolia", "Puerto Rico", "Jamaica", "Turkey", "Philippines", "Azerbaijan", "Botswana", "Brunei", "British Virgin Islands", "Lebanon", "St Vincent and the Grenadines", "Armenia", "Namibia", "Oman", "Angola", "French Polynesia", "Aruba", "Sudan", "Kyrgyzstan", "Montenegro", "Turks and Caicos", "Guyana", "New Caledonia", "Gibraltar", "Uzbekistan", "Zambia", "Tanzania", "Nigeria", "Bahamas", "Iran"),
+                            country_code = country_codes)
+
+# Left join with marathon dataframe
+marathon <- marathon |> 
+  left_join(country_names) |> 
+  relocate(country_name, .after = country_code)
+
+
+# Change gender to M and F instead of M and W
+marathon <- marathon |> 
+  mutate(gender = str_replace(gender, "W", "F"))
+```
+
+Next, graphs will be made looking at race time by gender, and the means will be found as well.
+
+```{r}
+# Get rid of these unneccessary columns
+marathon <- marathon |> 
+  select(-country_code, -iaaf)
+
+# Histogram of finish times in seconds
+marathon |> 
+  filter(gender != "X",
+         !is.na(gender)) |> 
+  ggplot(aes(x = time_seconds)) +
+  geom_histogram() +
+  facet_wrap(~ gender) +
+  labs(x = "Finish time (s)") +
+  theme_bw()
+# Histogram of finish times in min:sec:ms:
+marathon |> 
+  filter(gender != "X",
+         !is.na(gender)) |> 
+  ggplot(aes(x = time)) +
+  geom_histogram() +
+  facet_wrap(~ gender) +
+  labs(x = "Finish time") +
+  theme_bw()
+
+# Summary statistics for each gender
+mean_marathon_times <- marathon |> 
+  group_by(gender) |> 
+  summarise(mean_time = mean(time, na.rm = TRUE))
+
+# It is easiest to do analyses on time as seconds, but this function will be an easy way to convert it back to hours:minutes:secones
+seconds_to_hms <- function(seconds) {
+  hms(seconds = as.numeric(seconds))
+}
+seconds_to_hms(7659)
+
+mean_marathon_times <- mean_marathon_times |> 
+  mutate(mean_time_hms = seconds_to_hms(mean_time))
+```
+
+Looking at the distribution of marathon times by age.
+
+```{r}
+marathon |> 
+  ggplot(aes(x = age, y = time_seconds)) +
+  geom_violin(alpha = 0.8, color = "brown", fill = "brown", trim = FALSE) +
+  geom_boxplot(width = 0.3, color = "tan", fill = "tan", alpha = 0.4, outlier.shape = NA) +
+  labs(x = "Age",
+       y = "Time",
+       title = "Marathon Time by Age")
+
+marathon_time_age <- marathon |> 
+  group_by(age) |> 
+  summarize(mean_time = mean(time, na.rm = TRUE)) |> 
+  mutate(mean_time_age = seconds_to_hms(mean_time)) |> 
+  filter(age > 1)
+marathon_time_age
+```
+
+Next, we can look at the fastest states in the United States, then later the fastest countries in the world.
+
+```{r}
+marathon_by_state <- marathon |> 
+  filter(country_name == "United States") |> 
+  group_by(state_province) |> 
+  summarize(count = n(),
+            mean_time = mean(time_seconds))
+  # At this point I see that there are many rows that are adjacent to state names but need more cleaning up.
+  
+```
+
+Cleaning up the marathon by state data frame. I am cleaning this data up in this smaller data frame because it makes more of a difference rather than in the larger data frame.
+
+```{r}
+state_corrections <- tibble::tribble(
+  ~original, ~corrected,
+  "(Maryland)", "Maryland",
+  "CA - California", "California",
+  "Califórnia", "California",
+  "Dist. of Columbia", "DC",
+  "Flórida", "Florida",
+  "Hawaiii", "Hawaii",
+  "IllinoisIL", "Illinois",
+  "MA - Massachussetts", "Massachussetts",
+  "MD - Maryland", "Maryland",
+  "Missouri (USA)", "Missouri",
+  "NY - New York", "New York",
+  "Nee York", "New York",
+  "New Y", "New York",
+  "Nueva Jersey", "New Jersey",
+  "Nueva York", "New York",
+  "TN - Tennessee", "Tennessee",
+  "TX - Texas", "Texas",
+  "Texas (USA)", "Texas",
+  "WA - WASHINGTON", "Washington",
+  "Wisconsin(WI)", "Wisconsin",
+  "État de New York", "New York"
+)
+
+# merge the corrections to the original dataframe
+marathon <- marathon |> 
+  left_join(state_corrections, by = c("state_province" = "original")) |> 
+  mutate(state_province = coalesce(corrected, state_province)) |> 
+  select(-corrected)
+
+# Now try the state based analysis again
+marathon_by_state <- marathon |> 
+  filter(country_name == "United States") |> 
+  group_by(state_province) |> 
+  summarize(count = n(),
+            mean_time = mean(time_seconds)) |> 
+  filter(state_province %in% states$state_name) |> 
+  mutate(mean_time_hms = seconds_to_hms(mean_time))
+marathon_by_state
+
+
+## Plotting the number of runners by state and the mean time
+marathon_by_state |> 
+  rename(state = state_province) |> 
+  ggplot(aes(x = state, y = count)) +
+  geom_col(fill = "darkred") +
+  scale_y_log10() +
+  labs(x = "State",
+       y = "Number of Runners") +
+  theme(axis.text.x = element_text(angle = 270, vjust = 0.5, hjust = 0))
+
+marathon_by_state |> 
+  ggplot(aes(x = state_province, y = mean_time)) +
+  geom_point(color = "steelblue") +
+  labs(x = "State",
+       y = "Average Time (s)") +
+  theme(axis.text.x = element_text(angle = 270, vjust = 0.5, hjust = 0))
 ```
