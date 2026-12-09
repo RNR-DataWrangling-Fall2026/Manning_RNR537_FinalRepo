@@ -120,10 +120,16 @@ for (i in 1:nrow(marathon)) {
 }
 
 # Ensure that all city and state/province names are the correct casing
+#COMMENT: This could be less repetitive, i appreciate you deleting the not used columns, and the pipe is great but instead of ´writing mutate 2 times, we could separate them whith one comma and join everything with pipes; my suggestion would be: 
+
+#marathon <-  marathon|> 
+#mutate (city =str_to_title(city), province_name =  str_to_title(province_name)) |> #COMMENT: add another pipe here to select delete province and state colums (select)
+#select(-state_name, -province_name)
+
+
 marathon |> 
   mutate(city = str_to_title(city)) |> 
-  mutate(province_name = str_to_title(province_name))
-  
+  mutate(province_name = str_to_title(province_name))   
 # Then delete province and state name columns to reduce redundancy
 marathon <- marathon |> 
   select(-state_name, -province_name)
