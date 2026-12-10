@@ -46,6 +46,7 @@ marathon <- marathon |>
          percent_age_grade = ageGradePercent,
          races_count = racesCount) |> # change - into NA
   mutate(state_province = na_if(state_province, "-"))
+marathon
 ```
 
 Create a new data frame with country codes and full names.
@@ -55,6 +56,7 @@ This is going to be done to standardize the format of the state_province column.
 I will also do the same for Canadian provinces
 
 ```{r}
+#COMMENT: maybe for imrpoving reproducibility, you could organize the data in an excel, use its .csv file, and then read it in. But clever way to use data.frame. For me is a little confusing.
 states <- data.frame(state_name = c("Alabama", "Alaska", "Arizona", "Arkansas",
                                        "California", "Colorado", "Connecticut", "Delaware",
                                        "Florida", "Georgia", "Hawaii", "Idaho", "Illinois",
@@ -84,6 +86,7 @@ head(marathon$state_province)
 marathon <- marathon |> 
   left_join(states, join_by(state_province == state_code)) |> 
   relocate(state_name, .after = state_province)
+head(marathon)
 ```
 
 ```{r}
@@ -125,14 +128,14 @@ for (i in 1:nrow(marathon)) {
 #marathon <-  marathon|> 
 #mutate (city =str_to_title(city), province_name =  str_to_title(province_name)) |> #COMMENT: add another pipe here to select delete province and state colums (select)
 #select(-state_name, -province_name)
-
-
 marathon |> 
   mutate(city = str_to_title(city)) |> 
   mutate(province_name = str_to_title(province_name))   
 # Then delete province and state name columns to reduce redundancy
 marathon <- marathon |> 
   select(-state_name, -province_name)
+
+#COMMENT: there are characters like: ウォータールー, 英屬哥倫比亞. How could they affect?
 ```
 
 The next step is to convert all of the timing columns to seconds, so that they are easy to do analysis and plotting with.
@@ -145,12 +148,16 @@ marathon <- marathon |>
          .after = pace) |> 
   mutate(time_age_grade_sec = as.numeric(time_age_grade),
          .after = time_age_grade)
+#COMMENT: is it necesary to have .after/in those specific positions? or if we are already measuring in seconds, why not only use that measurment of time?
 ```
 
 Now we are going to do another join, this time with the country codes. I am doing this to make it easier to read the graphs, and understand where everybody is from.
 
 ```{r}
 # Get a list of all of the country codes present and look up each country code on google. Make another dataframe to house them in, and then perform a left join. 
+
+#COMMENT: you could also load the code in a .csv file that way in the future you can modify the country code and data relation whenever and not have to modify the code itself.
+
 country_codes <- unique(marathon$country_code)
 country_codes
 marathon |> 
@@ -171,6 +178,8 @@ marathon <- marathon |>
 # Change gender to M and F instead of M and W
 marathon <- marathon |> 
   mutate(gender = str_replace(gender, "W", "F"))
+
+#COMMENT: you could join all the data-filtering in a single chunk
 ```
 
 Next, graphs will be made looking at race time by gender, and the means will be found as well.
@@ -204,7 +213,7 @@ mean_marathon_times <- marathon |>
   group_by(gender) |> 
   summarise(mean_time = mean(time, na.rm = TRUE))
 
-# It is easiest to do analyses on time as seconds, but this function will be an easy way to convert it back to hours:minutes:secones
+# It is easiest to do analyses on time as seconds, but this function will be an easy way to convert it back to hours:minutes:seconds
 seconds_to_hms <- function(seconds) {
   hms(seconds = as.numeric(seconds))
 }
@@ -212,6 +221,10 @@ seconds_to_hms(7659)
 
 mean_marathon_times <- mean_marathon_times |> 
   mutate(mean_time_hms = seconds_to_hms(mean_time))
+
+#COMMENT: you could add a line to save the plots, add a title, and also add some color :)
+
+#COMMENT:Good job! I just wish you would add a brief description of the objective of each graph
 ```
 
 Looking at the distribution of marathon times by age.
@@ -288,7 +301,7 @@ marathon_by_state <- marathon |>
   filter(state_province %in% states$state_name) |> 
   mutate(mean_time_hms = seconds_to_hms(mean_time))
 marathon_by_state
-
+#COMMENT:this is just an idea, but you could do a match with the first 3 letters of each USA state with another data frame
 
 ## Plotting the number of runners by state and the mean time
 marathon_by_state |> 
@@ -306,4 +319,6 @@ marathon_by_state |>
   labs(x = "State",
        y = "Average Time (s)") +
   theme(axis.text.x = element_text(angle = 270, vjust = 0.5, hjust = 0))
+
+#COMMENT:Add a title to each graph, like a one-sentece description of what we look at like "Abundance of runners"
 ```
