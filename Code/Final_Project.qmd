@@ -301,3 +301,22 @@ marathon_by_state |>
        y = "Average Time (s)") +
   theme(axis.text.x = element_text(angle = 270, vjust = 0.5, hjust = 0))
 ```
+
+Because there are so many countries represented in the 2024 NYC Marathon, I will take the top 50 finishers, and see the fastest countries from that data.
+
+```{r}
+top_fifty_finishers <- marathon |> 
+  filter(place_overall <= 50)
+top_fifty_finishers
+
+top_fifty_finishers |> 
+  group_by(country_name) |> 
+  summarize(mean_time = mean(time_seconds)) |> 
+  mutate(mean_time_hms = seconds_to_hms(mean_time)) |> 
+  ggplot(aes(x = mean_time_hms, y = country_name, fill = country_name)) +
+  geom_col() +
+  coord_cartesian(xlim = c(7200, 9200)) +
+  labs(x = "Mean Finish Time",
+       y = "Country") +
+  theme_bw()
+```
